@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Auth;
+use App\Models\Comment;
+
+class CommentController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware("auth")->except(['index', 'detail']);
+    }
+
+    public function create(Request $request)
+    {
+        request()->validate([
+            'article_id' => 'required',
+            'content' => 'required',
+
+        ]);
+        $comment = new Comment();
+        $comment->article_id = $request->article_id;
+        $comment->content = $request->content;
+        $comment->user_id = Auth::id();
+        $comment->save();
+
+        return back();
+    }
+    public function delete(string $id)
+    {
+        $comment = Comment::find($id);
+
+        if (Gate::allows("delete-comment", $comment)) {
+            $comment->delete();
+            return back();
+        } else {
+            return back()->with("info", "Unauthorized to delete");
+        }
+    }
+}
